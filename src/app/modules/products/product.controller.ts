@@ -22,7 +22,6 @@ export const createProductController: RequestHandler = catchAsync(async (req, re
 
 
 export const getAllProductController: RequestHandler = catchAsync(async (req, res, next) => {
-
     const queryObject: any = { ...req.query };
     const excludeFields = ['page', 'limit', 'sort', 'fields'];
     excludeFields.forEach(field => delete queryObject[field]);
