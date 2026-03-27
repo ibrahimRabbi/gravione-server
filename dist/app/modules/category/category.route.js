@@ -1,0 +1,12 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.categoryRoute = void 0;
+const express_1 = require("express");
+const category_controller_1 = require("./category.controller");
+const authentication_1 = require("../../middleware/authentication");
+exports.categoryRoute = (0, express_1.Router)();
+exports.categoryRoute.post('/create-category', authentication_1.authentication, category_controller_1.createCategoryController);
+exports.categoryRoute.get('/get-all-category', category_controller_1.getAllCategoryController);
+exports.categoryRoute.get('/get-single-category/:id', category_controller_1.getSingleCategoryController);
+exports.categoryRoute.put('/update-category/:id', authentication_1.authentication, category_controller_1.updateCategoryController);
+exports.categoryRoute.delete('/delete-category/:id', authentication_1.authentication, category_controller_1.deleteCategoryController);

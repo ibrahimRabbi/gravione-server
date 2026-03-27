@@ -1,0 +1,22 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.router = void 0;
+const express_1 = require("express");
+const product_route_1 = require("../modules/products/product.route");
+const shipping_route_1 = require("../modules/shipping-address/shipping.route");
+const cart_route_1 = require("../modules/cart/cart.route");
+const user_route_1 = require("../modules/user/user.route");
+const category_route_1 = require("../modules/category/category.route");
+const auth_router_1 = require("../modules/auth/auth.router");
+const order_route_1 = require("../modules/orders/order.route");
+exports.router = (0, express_1.Router)();
+exports.router.use('/product', product_route_1.productRoute);
+exports.router.use('/shipping-details', shipping_route_1.shippingDetailsRoute);
+exports.router.use('/cart', cart_route_1.cartRoute);
+exports.router.use('/user', user_route_1.userRoute);
+exports.router.use('/auth', auth_router_1.authRoute);
+exports.router.use('/category', category_route_1.categoryRoute);
+exports.router.use('/order', order_route_1.orderRoute);
+exports.router.get('/', (req, res) => {
+    res.json({ title: 'hello welcome to Gravione server' });
+});

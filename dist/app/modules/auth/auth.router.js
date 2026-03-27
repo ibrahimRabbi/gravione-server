@@ -1,0 +1,14 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.authRoute = void 0;
+const express_1 = require("express");
+const auth_controller_1 = require("./auth.controller");
+const authentication_1 = require("../../middleware/authentication");
+exports.authRoute = (0, express_1.Router)();
+exports.authRoute.post('/sign-in', auth_controller_1.signInController);
+exports.authRoute.post('/forget-password', auth_controller_1.forgetPasswordController);
+exports.authRoute.post('/verify-otp', auth_controller_1.verifyOtpController);
+exports.authRoute.patch('/reset-password', auth_controller_1.resetPasswordController);
+exports.authRoute.get('/get-my-profile', authentication_1.authentication, auth_controller_1.getMyProfileController);
+exports.authRoute.patch('/update-profile', authentication_1.authentication, auth_controller_1.updateProfileController);
+exports.authRoute.patch('/change-password', authentication_1.authentication, auth_controller_1.changePasswordController);
