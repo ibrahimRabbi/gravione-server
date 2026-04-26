@@ -4,6 +4,7 @@ exports.authRoute = void 0;
 const express_1 = require("express");
 const auth_controller_1 = require("./auth.controller");
 const authentication_1 = require("../../middleware/authentication");
+const fileParser_1 = require("../../helper/fileParser");
 exports.authRoute = (0, express_1.Router)();
 exports.authRoute.post('/sign-in', auth_controller_1.signInController);
 exports.authRoute.post('/forget-password', auth_controller_1.forgetPasswordController);
@@ -12,3 +13,4 @@ exports.authRoute.patch('/reset-password', auth_controller_1.resetPasswordContro
 exports.authRoute.get('/get-my-profile', authentication_1.authentication, auth_controller_1.getMyProfileController);
 exports.authRoute.patch('/update-profile', authentication_1.authentication, auth_controller_1.updateProfileController);
 exports.authRoute.patch('/change-password', authentication_1.authentication, auth_controller_1.changePasswordController);
+exports.authRoute.post('/upload-image', fileParser_1.placeFile.single('image'), authentication_1.authentication, auth_controller_1.singleImageUploadController);

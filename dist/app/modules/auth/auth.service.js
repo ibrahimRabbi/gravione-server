@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateUserServices = exports.verifyOtpServices = exports.forgetPasswordService = exports.signInService = void 0;
+exports.updateUserServices = exports.resetPasswordServices = exports.verifyOtpServices = exports.forgetPasswordService = exports.signInService = void 0;
 const user_model_1 = __importDefault(require("../user/user.model"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const otpGenarator_1 = require("../../helper/otpGenarator");
@@ -32,7 +32,7 @@ const signInService = (payload) => __awaiter(void 0, void 0, void 0, function* (
         throw new Error('unthorized user');
     }
     const credentials = {
-        name: checkExistancy.fullName,
+        name: checkExistancy.userName,
         email: checkExistancy.email,
         role: checkExistancy.role,
     };
@@ -67,11 +67,11 @@ const forgetPasswordService = (req) => __awaiter(void 0, void 0, void 0, functio
     });
     const send = yield transporter.sendMail({
         from: {
-            name: 'Rumblle',
+            name: 'Gravione',
             address: config_1.envData.email
         },
         to: req.body.email,
-        subject: 'Rumble email verification code--Sign Up',
+        subject: 'Gravione email verification code--Sign Up',
         text: '',
         html: (0, emailTemplete_1.templeteString)(req.body.email, otpCode)
     });
@@ -79,7 +79,7 @@ const forgetPasswordService = (req) => __awaiter(void 0, void 0, void 0, functio
         throw new Error('faild to send email');
     }
     const credentials = {
-        name: checkBefore.fullName,
+        name: checkBefore.userName,
         userId: checkBefore === null || checkBefore === void 0 ? void 0 : checkBefore._id,
         otpCode: otpCode
     };
@@ -102,10 +102,11 @@ const verifyOtpServices = (req) => __awaiter(void 0, void 0, void 0, function* (
         if (!decodeUser) {
             throw new Error('unauthorized user');
         }
-        if ((decodeUser === null || decodeUser === void 0 ? void 0 : decodeUser.otpCode) !== ((_b = req.body) === null || _b === void 0 ? void 0 : _b.otpCode)) {
+        if (parseInt(decodeUser === null || decodeUser === void 0 ? void 0 : decodeUser.otpCode) !== parseInt((_b = req.body) === null || _b === void 0 ? void 0 : _b.otpCode)) {
             throw new Error('invalid otp');
         }
-        return decodeUser === null || decodeUser === void 0 ? void 0 : decodeUser.userId;
+        const verficationtoken = jsonwebtoken_1.default.sign({ userId: decodeUser === null || decodeUser === void 0 ? void 0 : decodeUser.userId }, config_1.envData.secretKey, { expiresIn: '10m' });
+        return verficationtoken;
     }
     catch (err) {
         if (err.name === 'TokenExpiredError') {
@@ -115,6 +116,35 @@ const verifyOtpServices = (req) => __awaiter(void 0, void 0, void 0, function* (
     }
 });
 exports.verifyOtpServices = verifyOtpServices;
+const resetPasswordServices = (req) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            throw new Error("Unauthorized: No token provided");
+        }
+        const token = (_a = req.headers.authorization) === null || _a === void 0 ? void 0 : _a.split(' ')[1];
+        if (!token) {
+            throw new Error("Unauthorized: No token provided");
+        }
+        const decodeUser = jsonwebtoken_1.default.verify(token, config_1.envData.secretKey);
+        if (!decodeUser) {
+            throw new Error('unauthorized user');
+        }
+        const resetPassword = yield user_model_1.default.findByIdAndUpdate(decodeUser === null || decodeUser === void 0 ? void 0 : decodeUser.userId, { password: (_b = req.body) === null || _b === void 0 ? void 0 : _b.password }, { new: true, runValidators: true, context: 'query' });
+        if (!resetPassword) {
+            throw new Error('faild to update password');
+        }
+        return resetPassword;
+    }
+    catch (err) {
+        if (err.name === 'TokenExpiredError') {
+            throw new Error("otp code expierd");
+        }
+        throw new Error(err);
+    }
+});
+exports.resetPasswordServices = resetPasswordServices;
 const updateUserServices = (req, data) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     const updating = yield user_model_1.default.findByIdAndUpdate((_a = req === null || req === void 0 ? void 0 : req.user) === null || _a === void 0 ? void 0 : _a._id, data, { new: true, runValidators: true, context: 'query' });

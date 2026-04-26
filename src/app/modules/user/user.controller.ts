@@ -1,21 +1,48 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
-import { createUserServices } from "./user.services";
+import { createUserServices, signUpOtpServices } from "./user.services";
 import status from "http-status";
 import { catchAsync } from "../../helper/catchAsync";
 import userModel from "./user.model";
 import { Tuser } from "./user.interface";
- 
+import { envData } from "../../config";
+import jwt, { JwtPayload } from 'jsonwebtoken'
+import { Types } from "mongoose";
 
+
+
+
+export const createUserForStartBusinessController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+
+    const checkExistancy = await userModel.findOne({ email: req.body.email });
+    if (checkExistancy) {
+        throw new Error('user already exists')
+    }
+
+    const creatingMainUser = await userModel.create(req.body)
+    if (!creatingMainUser) {
+        throw new Error('faild to create user')
+    }
+
+    const credentials: Partial<Tuser | { userId: Types.ObjectId }> = {
+        userName: creatingMainUser.userName,
+        email: creatingMainUser.email,
+        userId: creatingMainUser?._id
+    }
+    const accessToken = jwt.sign(credentials, envData.secretKey as string, { expiresIn: '15d' })
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'sign Up successfully',
+        token: accessToken
+    })
+
+})
 
 
 export const createUserController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
-    const data: Tuser = {
-        ...req?.body,
-        // parentId: ''
-    }
-
-    const createUser = await createUserServices(data)
+    const createUser = await createUserServices(req.body as Tuser)
     if (!createUser) {
         throw new Error('faild to create user')
     }
@@ -23,11 +50,89 @@ export const createUserController = catchAsync(async (req: Request, res: Respons
     res.status(status.OK).json({
         success: true,
         status: status.OK,
-        message: 'user created successfully',
+        message: 'verification code sent to email successfully',
+        verificationToken: createUser
+    })
+
+})
+
+
+
+
+export const verifySignUpController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+
+
+
+    const createUser = await signUpOtpServices(req)
+    if (!createUser) {
+        throw new Error('faild to create user')
+    }
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'user verified successfully',
         token: createUser
     })
 
 })
+
+
+export const savedProductsController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+
+    const savingProduct = await userModel.findByIdAndUpdate(req?.user?._id, {
+        $addToSet: { savedProducts: req?.body?.productId }
+    }, { new: true, runValidators: true, context: 'query' })
+
+    if (!savingProduct) {
+        throw new Error('failed to save product')
+    }
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'product saved successfully',
+        data: savingProduct
+    })
+
+})
+
+
+export const removeSavedProductController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+
+    const removingProduct = await userModel.findByIdAndUpdate(req?.user?._id, {
+        $pull: { savedProducts: req?.body?.productId }
+    }, { new: true, runValidators: true, context: 'query' })
+
+    if (!removingProduct) {
+        throw new Error('failed to remove product')
+    }
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'product removed successfully',
+        data: removingProduct
+    })
+
+})
+
+export const getSavedProductController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+
+    const getSavedProduct = await userModel.findById(req?.user?._id).populate('savedProducts').select('savedProducts')
+
+    if (!getSavedProduct) {
+        throw new Error('failed to get saved product')
+    }
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'saved products retrieved successfully',
+        data: getSavedProduct
+    })
+})
+
 
 export const getSingleUserController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
@@ -112,41 +217,4 @@ export const deleteUserController = catchAsync(async (req: Request, res: Respons
 
 })
 
-// export const subscriptionController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
-//     const subscription = await subscriptionModel.findById(req.body?.id)
-//     if (!subscription) {
-//         throw new Error('subscription plan not found')
-//     }
-
-//     //  const durationObj = {
-//     //     monthly: 30,
-//     //     weekly: 7,
-//     //     yearly: 365,
-//     // } as const;
-
-//     // type DurationType = keyof typeof durationObj;
-//     // const durationType: DurationType = (req.body.durationType as DurationType) || 'monthly';
-
-
-//     const value: Partial<Tuser> = {
-//         expiredAt: new Date(Date.now() + (subscription?.duration as number) * 24 * 60 * 60 * 1000),
-//         planType: subscription?.plan,
-//         subscriptionStatus: 'active',
-//         transectionId: req.body.transectionId || null
-//     }
-
-//     const findingUser = await userModel.findByIdAndUpdate(req?.user?._id, value, { new: true, runValidators: true, context: 'query' });
-
-//     if (!findingUser) {
-//         throw new Error('faild to updated user')
-//     }
-
-//     res.status(status.OK).json({
-//         success: true,
-//         status: status.OK,
-//         message: 'user deleted successfully',
-//         data: findingUser
-//     })
-
-// })

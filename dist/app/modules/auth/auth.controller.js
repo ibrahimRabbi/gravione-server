@@ -12,11 +12,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getMyProfileController = exports.changePasswordController = exports.updateProfileController = exports.resetPasswordController = exports.verifyOtpController = exports.forgetPasswordController = exports.signInController = void 0;
+exports.singleImageUploadController = exports.getMyProfileController = exports.changePasswordController = exports.updateProfileController = exports.resetPasswordController = exports.verifyOtpController = exports.forgetPasswordController = exports.signInController = void 0;
 const catchAsync_1 = require("../../helper/catchAsync");
 const http_status_1 = __importDefault(require("http-status"));
 const auth_service_1 = require("./auth.service");
 const user_model_1 = __importDefault(require("../user/user.model"));
+const imageUploader_1 = require("../../helper/imageUploader");
 exports.signInController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const signin = yield (0, auth_service_1.signInService)(req.body);
     res.status(http_status_1.default.OK).json({
@@ -32,28 +33,27 @@ exports.forgetPasswordController = (0, catchAsync_1.catchAsync)((req, res, next)
         success: true,
         status: http_status_1.default.OK,
         message: "we have sent email verification code to your email",
-        verificationToken: verificationToken
+        token: verificationToken
     });
 }));
 exports.verifyOtpController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    const verifyOtp = yield (0, auth_service_1.verifyOtpServices)(req);
+    const token = yield (0, auth_service_1.verifyOtpServices)(req);
     res.status(http_status_1.default.OK).json({
         success: true,
         status: http_status_1.default.OK,
         message: "otp verified successfully",
-        data: verifyOtp
+        token: token
     });
 }));
 exports.resetPasswordController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
-    const resetPassword = yield user_model_1.default.findByIdAndUpdate((_a = req === null || req === void 0 ? void 0 : req.body) === null || _a === void 0 ? void 0 : _a.userId, { password: (_b = req.body) === null || _b === void 0 ? void 0 : _b.newPassword }, { new: true, runValidators: true, context: 'query' });
+    const resetPassword = yield (0, auth_service_1.resetPasswordServices)(req);
     if (!resetPassword) {
         throw new Error('faild to update password');
     }
     res.status(http_status_1.default.OK).json({
         success: true,
         status: http_status_1.default.OK,
-        message: "profile has been updated",
+        message: "password has been reset",
         data: resetPassword
     });
 }));
@@ -96,5 +96,20 @@ exports.getMyProfileController = (0, catchAsync_1.catchAsync)((req, res, next) =
         status: http_status_1.default.OK,
         message: 'profile retrived successfully',
         data: req.user
+    });
+}));
+exports.singleImageUploadController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
+    if (!((_a = req.file) === null || _a === void 0 ? void 0 : _a.path)) {
+        throw new Error('please provide an image');
+    }
+    const imageNamePrefix = `${(_b = req === null || req === void 0 ? void 0 : req.user) === null || _b === void 0 ? void 0 : _b.name}_${Math.random().toString().split('.')[1]}`;
+    const imagePath = req.file.path;
+    const result = yield (0, imageUploader_1.uploadImage)(imagePath, `${imageNamePrefix}`);
+    res.status(http_status_1.default.OK).json({
+        success: true,
+        status: http_status_1.default.OK,
+        message: 'image uploaded successfully',
+        data: result.secure_url
     });
 }));

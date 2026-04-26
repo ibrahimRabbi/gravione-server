@@ -25,8 +25,8 @@ orderRoute.get('/my-orders', getUserOrdersController);
 // Admin only routes
 orderRoute.get('/', getAllOrderController); 
 orderRoute.get('/:id', getSingleOrderController);  
-orderRoute.patch('/:id/status', updateOrderStatusController); 
+orderRoute.patch('/update-status/:id', updateOrderStatusController); 
 orderRoute.patch('/:id/payment-status', updatePaymentStatusController); 
-orderRoute.patch('/:id', updateOrderFieldsController);  
+// orderRoute.patch('/:id', updateOrderFieldsController);  
 orderRoute.post('/:id/note', addNoteToOrderController);  
 orderRoute.delete('/:id', deleteOrderController); 

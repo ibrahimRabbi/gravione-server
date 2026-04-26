@@ -31,6 +31,6 @@ export type Torder = {
     shippingCharge : number;
     totalAmount: number;
     paymentStatus: 'paid' | 'unpaid';
-    orderStatus: 'pending' | 'confirmed' | 'in transit' | 'delivered' | 'on hold' | 'cancelled';
+    orderStatus: 'pending' | 'confirmed' | 'in-transit' | 'delivered' | 'on-hold' | 'cancelled';
     notes : Tnote[];
 }

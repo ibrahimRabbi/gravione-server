@@ -97,7 +97,7 @@ const productSchema = new Schema<Tproduct>(
       type: String,
       required: [true, 'Description is required'],
       trim: true,
-      minlength: [10, 'Description must be at least 10 characters'],
+      minlength: [50, 'Description must be at least 10 characters'],
       maxlength: [2000, 'Description cannot exceed 2000 characters'],
     },
     materials: {
@@ -177,7 +177,8 @@ const productSchema = new Schema<Tproduct>(
         message: 'coverImage must be a valid URL',
       },
     },
-    listing: { type: String, enum: ['features', 'hot'], default: null },
+    
+    listing: {type: [String],  default: [],},
   },
   { timestamps: true, }
 );

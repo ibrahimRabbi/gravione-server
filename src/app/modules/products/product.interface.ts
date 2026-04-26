@@ -23,7 +23,7 @@ export type Tproduct = {
   subCategory: string;
   variants: Tvariant[];
   coverImage: string;
-  listing : 'features' | 'hot' | null
+  listing : string[];
 };
 
 

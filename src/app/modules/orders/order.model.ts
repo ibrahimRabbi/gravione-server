@@ -6,7 +6,7 @@ import { Torder, TItem, Tnote } from "./order.interface"
 const itemSchema = new Schema<TItem>({
     productId: {
         type: Schema.Types.ObjectId,
-        ref: "Product",
+        ref: "products",
         required: true
     },
     quantity: {
@@ -77,7 +77,7 @@ const orderSchema = new Schema<Torder>({
     },
     orderStatus: {
         type: String,
-        enum: ["pending", "confirmed", "in transit", "delivered", "on hold", "cancelled"],
+        enum: ["pending", "confirmed", "in-transit", "delivered", "on-hold", "cancelled"],
         default: "pending"
     },
     notes: {

@@ -12,22 +12,26 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteOrderServices = exports.addNoteToOrderServices = exports.updateOrderFieldsServices = exports.updatePaymentStatusServices = exports.updateOrderStatusServices = exports.getUserOrdersServices = exports.getSingleOrderServices = exports.getAllOrderServices = exports.createOrderServices = void 0;
+exports.deleteOrderServices = exports.updateOrderFieldsServices = exports.updatePaymentStatusServices = exports.updateOrderStatusServices = exports.getUserOrdersServices = exports.getSingleOrderServices = exports.getAllOrderServices = exports.createOrderServices = void 0;
 const order_model_1 = require("./order.model");
 const idGenerator_1 = __importDefault(require("../../helper/idGenerator"));
 const cart_model_1 = require("../cart/cart.model");
 const mongoose_1 = __importDefault(require("mongoose"));
 const createOrderServices = (req) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
+    var _a, _b;
     const session = yield mongoose_1.default.startSession();
     try {
         session.startTransaction();
+        const checkingPendingOrder = yield order_model_1.Order.findOne({ userId: (_a = req.user) === null || _a === void 0 ? void 0 : _a._id, orderStatus: 'pending' }).session(session);
+        if (checkingPendingOrder) {
+            throw new Error('You have a pending order. Please complete or cancel it before creating a new one.');
+        }
         const orderData = Object.assign(Object.assign({}, req.body), { orderId: (0, idGenerator_1.default)(), userId: req.user._id });
         const order = yield order_model_1.Order.create([orderData], { session });
         if (!order) {
             throw new Error('failed to create order');
         }
-        const deletingCartData = yield cart_model_1.cartModel.deleteMany({ userId: (_a = req === null || req === void 0 ? void 0 : req.user) === null || _a === void 0 ? void 0 : _a._id }, { session });
+        const deletingCartData = yield cart_model_1.cartModel.deleteMany({ userId: (_b = req === null || req === void 0 ? void 0 : req.user) === null || _b === void 0 ? void 0 : _b._id }, { session });
         if (!deletingCartData) {
             throw new Error('failed to delete cart');
         }
@@ -45,7 +49,7 @@ exports.createOrderServices = createOrderServices;
 // Get all orders (Admin only)
 const getAllOrderServices = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (page = 1, limit = 10, search) {
     const skipValue = (page - 1) * limit;
-    const query = {};
+    let query = {};
     if (search) {
         const searchRegex = { $regex: search, $options: 'i' };
         query.$or = [
@@ -54,11 +58,14 @@ const getAllOrderServices = (...args_1) => __awaiter(void 0, [...args_1], void 0
             { paymentStatus: searchRegex }
         ];
     }
+    if (search === 'all') {
+        query = {};
+    }
     const orders = yield order_model_1.Order.find(query)
         .sort({ createdAt: -1 })
         .skip(skipValue)
         .limit(limit)
-        .populate('userId', 'fullName email')
+        .populate('userId', 'userName email')
         .populate('deliverDetails');
     const totalDocuments = yield order_model_1.Order.find(query).countDocuments();
     return {
@@ -73,7 +80,8 @@ exports.getAllOrderServices = getAllOrderServices;
 const getSingleOrderServices = (orderId) => __awaiter(void 0, void 0, void 0, function* () {
     const order = yield order_model_1.Order.findById(orderId)
         .populate('userId', 'fullName email phone')
-        .populate('deliverDetails');
+        .populate('deliverDetails')
+        .populate('items.productId', 'title price coverImage subCategory');
     return order;
 });
 exports.getSingleOrderServices = getSingleOrderServices;
@@ -120,12 +128,7 @@ const updateOrderFieldsServices = (orderId, updateData) => __awaiter(void 0, voi
     return updatedOrder;
 });
 exports.updateOrderFieldsServices = updateOrderFieldsServices;
-// Add note to order (Admin only)
-const addNoteToOrderServices = (orderId, noteData) => __awaiter(void 0, void 0, void 0, function* () {
-    const updatedOrder = yield order_model_1.Order.findByIdAndUpdate(orderId, { $push: { notes: noteData } }, { new: true, runValidators: true });
-    return updatedOrder;
-});
-exports.addNoteToOrderServices = addNoteToOrderServices;
+;
 // Delete order (Admin only)
 const deleteOrderServices = (orderId) => __awaiter(void 0, void 0, void 0, function* () {
     const deletedOrder = yield order_model_1.Order.findByIdAndDelete(orderId);

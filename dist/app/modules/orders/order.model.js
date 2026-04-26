@@ -5,7 +5,7 @@ const mongoose_1 = require("mongoose");
 const itemSchema = new mongoose_1.Schema({
     productId: {
         type: mongoose_1.Schema.Types.ObjectId,
-        ref: "Product",
+        ref: "products",
         required: true
     },
     quantity: {
@@ -74,7 +74,7 @@ const orderSchema = new mongoose_1.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ["pending", "confirmed", "in transit", "delivered", "on hold", "cancelled"],
+        enum: ["pending", "confirmed", "in-transit", "delivered", "on-hold", "cancelled"],
         default: "pending"
     },
     notes: {

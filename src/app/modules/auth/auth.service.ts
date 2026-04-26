@@ -30,7 +30,7 @@ export const signInService = async (payload: TsignIn) => {
     }
 
     const credentials = {
-        name: checkExistancy.fullName,
+        name: checkExistancy.userName,
         email: checkExistancy.email,
         role: checkExistancy.role,
     }
@@ -46,6 +46,7 @@ export const signInService = async (payload: TsignIn) => {
 
 export const forgetPasswordService = async (req: Request) => {
 
+    
     const checkBefore = await userModel.findOne({
         email: { $eq: req?.body?.email },
         isDeleted: { $ne: true }
@@ -69,11 +70,11 @@ export const forgetPasswordService = async (req: Request) => {
 
     const send = await transporter.sendMail({
         from: {
-            name: 'Rumblle',
+            name: 'Gravione',
             address: envData.email as string
         },
         to: req.body.email as string,
-        subject: 'Rumble email verification code--Sign Up',
+        subject: 'Gravione email verification code--Sign Up',
         text: '',
         html: templeteString(req.body.email, otpCode)
     })
@@ -83,7 +84,7 @@ export const forgetPasswordService = async (req: Request) => {
     }
 
     const credentials = {
-        name: checkBefore.fullName,
+        name: checkBefore.userName,
         userId: checkBefore?._id,
         otpCode: otpCode
     }
@@ -115,11 +116,56 @@ export const verifyOtpServices = async (req: Request) => {
             throw new Error('unauthorized user')
         }
 
-        if (decodeUser?.otpCode !== req.body?.otpCode) {
+        if (parseInt(decodeUser?.otpCode) !== parseInt(req.body?.otpCode)) {
             throw new Error('invalid otp')
         }
 
-        return decodeUser?.userId
+        const verficationtoken = jwt.sign({ userId: decodeUser?.userId }, envData.secretKey as string, { expiresIn: '10m' })
+        return verficationtoken
+
+    } catch (err: any) {
+        if (err.name === 'TokenExpiredError') {
+            throw new Error("otp code expierd");
+        }
+
+        throw new Error(err)
+    }
+
+}
+
+
+export const resetPasswordServices = async (req: Request) => {
+
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            throw new Error("Unauthorized: No token provided");
+        }
+
+        const token = req.headers.authorization?.split(' ')[1];
+
+
+
+        if (!token) {
+            throw new Error("Unauthorized: No token provided");
+        }
+
+        const decodeUser = jwt.verify(token, envData.secretKey as string) as JwtPayload;
+
+        if (!decodeUser) {
+            throw new Error('unauthorized user')
+        }
+
+        
+       const resetPassword = await userModel.findByIdAndUpdate(decodeUser?.userId, { password: req.body?.password }, { new: true, runValidators: true, context: 'query' })
+
+    if (!resetPassword) {
+        throw new Error('faild to update password')
+    }
+
+    return resetPassword
+
+       
 
     } catch (err: any) {
         if (err.name === 'TokenExpiredError') {

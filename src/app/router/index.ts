@@ -14,7 +14,7 @@ router.use('/shipping-details', shippingDetailsRoute)
 router.use('/cart',  cartRoute)
 router.use('/user',  userRoute)
 router.use('/auth',  authRoute)
-router.use('/category',  categoryRoute)
+router.use('/category', categoryRoute)
 router.use('/order',  orderRoute)
 
 

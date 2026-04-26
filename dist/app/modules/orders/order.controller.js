@@ -16,6 +16,7 @@ exports.deleteOrderController = exports.addNoteToOrderController = exports.updat
 const http_status_1 = __importDefault(require("http-status"));
 const catchAsync_1 = require("../../helper/catchAsync");
 const order_services_1 = require("./order.services");
+const order_model_1 = require("./order.model");
 exports.createOrderController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     const order = yield (0, order_services_1.createOrderServices)(req);
     if (!order) {
@@ -32,7 +33,7 @@ exports.createOrderController = (0, catchAsync_1.catchAsync)((req, res, next) =>
 exports.getAllOrderController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b, _c;
     if (((_a = req.user) === null || _a === void 0 ? void 0 : _a.role) !== 'admin') {
-        throw new Error('Unauthorized access. Admin only.');
+        throw new Error('Unauthorized access');
     }
     const pageNumber = parseInt((_b = req === null || req === void 0 ? void 0 : req.query) === null || _b === void 0 ? void 0 : _b.page) || 1;
     const limitValue = parseInt((_c = req.query) === null || _c === void 0 ? void 0 : _c.limit) || 10;
@@ -81,13 +82,13 @@ exports.getUserOrdersController = (0, catchAsync_1.catchAsync)((req, res, next) 
 exports.updateOrderStatusController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     if (((_a = req.user) === null || _a === void 0 ? void 0 : _a.role) !== 'admin') {
-        throw new Error('Unauthorized access. Admin only.');
+        throw new Error('Unauthorized access');
     }
     const { status: orderStatus } = req.body;
     if (!orderStatus) {
         throw new Error('Order status is required');
     }
-    const validStatuses = ['pending', 'confirmed', 'in transit', 'delivered', 'on hold', 'cancelled'];
+    const validStatuses = ['pending', 'confirmed', 'in-transit', 'delivered', 'on-hold', 'cancelled'];
     if (!validStatuses.includes(orderStatus)) {
         throw new Error('Invalid order status');
     }
@@ -149,18 +150,15 @@ exports.updateOrderFieldsController = (0, catchAsync_1.catchAsync)((req, res, ne
 }));
 // Add note to order (Admin only)
 exports.addNoteToOrderController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a;
+    var _a, _b;
     if (((_a = req.user) === null || _a === void 0 ? void 0 : _a.role) !== 'admin') {
         throw new Error('Unauthorized access. Admin only.');
     }
-    const { message, date, time } = req.body;
-    if (!message || !date || !time) {
-        throw new Error('Message, date, and time are required for adding a note');
-    }
-    const noteData = { message, date, time };
-    const updatedOrder = yield (0, order_services_1.addNoteToOrderServices)(req.params.id, noteData);
+    const data = Object.assign(Object.assign({}, req.body), { date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString() });
+    console.log(req === null || req === void 0 ? void 0 : req.params);
+    const updatedOrder = yield order_model_1.Order.findByIdAndUpdate((_b = req === null || req === void 0 ? void 0 : req.params) === null || _b === void 0 ? void 0 : _b.id, { $push: { notes: data } }, { new: true, runValidators: true });
     if (!updatedOrder) {
-        throw new Error('Failed to add note to order');
+        throw new Error(' faild to add notes');
     }
     res.status(http_status_1.default.OK).json({
         success: true,

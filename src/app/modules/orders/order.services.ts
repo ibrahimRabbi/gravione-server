@@ -9,11 +9,17 @@ import mongoose from "mongoose";
 
 
 
+
 export const createOrderServices = async (req: Request) => {
     const session = await mongoose.startSession();
 
     try {
         session.startTransaction();
+
+        const checkingPendingOrder = await Order.findOne({ userId: req.user?._id, orderStatus: 'pending' }).session(session);
+        if (checkingPendingOrder) {
+            throw new Error('You have a pending order. Please complete or cancel it before creating a new one.');
+        }
 
         const orderData: Partial<Torder> = {
             ...req.body,
@@ -50,13 +56,9 @@ export const createOrderServices = async (req: Request) => {
 
 
 // Get all orders (Admin only)
-export const getAllOrderServices = async (
-    page: number = 1,
-    limit: number = 10,
-    search?: string
-) => {
+export const getAllOrderServices = async (page: number = 1, limit: number = 10, search?: string) => {
     const skipValue = (page - 1) * limit;
-    const query: any = {};
+    let query: any = {};
 
     if (search) {
         const searchRegex = { $regex: search, $options: 'i' };
@@ -67,11 +69,15 @@ export const getAllOrderServices = async (
         ];
     }
 
+    if (search === 'all') {
+        query = {}
+    }
+
     const orders = await Order.find(query)
         .sort({ createdAt: -1 })
         .skip(skipValue)
         .limit(limit)
-        .populate('userId', 'fullName email')
+        .populate('userId', 'userName email')
         .populate('deliverDetails');
 
     const totalDocuments = await Order.find(query).countDocuments();
@@ -88,7 +94,9 @@ export const getAllOrderServices = async (
 export const getSingleOrderServices = async (orderId: string) => {
     const order = await Order.findById(orderId)
         .populate('userId', 'fullName email phone')
-        .populate('deliverDetails');
+        .populate('deliverDetails')
+        .populate('items.productId', 'title price coverImage subCategory')
+
 
     return order;
 };
@@ -162,19 +170,7 @@ export const updateOrderFieldsServices = async (
     return updatedOrder;
 };
 
-// Add note to order (Admin only)
-export const addNoteToOrderServices = async (
-    orderId: string,
-    noteData: Tnote
-) => {
-    const updatedOrder = await Order.findByIdAndUpdate(
-        orderId,
-        { $push: { notes: noteData } },
-        { new: true, runValidators: true }
-    );
-
-    return updatedOrder;
-};
+ ;
 
 // Delete order (Admin only)
 export const deleteOrderServices = async (orderId: string) => {

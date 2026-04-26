@@ -1,10 +1,10 @@
 import { RequestHandler } from "express";
 import { catchAsync } from "../../helper/catchAsync";
 import status from "http-status";
-import { forgetPasswordService, signInService, updateUserServices, verifyOtpServices } from "./auth.service";
+import { forgetPasswordService, resetPasswordServices, signInService, updateUserServices, verifyOtpServices } from "./auth.service";
 import userModel from "../user/user.model";
-import jwt from 'jsonwebtoken'
 import { Tuser } from "../user/user.interface";
+import { uploadImage } from "../../helper/imageUploader";
 
 
 
@@ -29,27 +29,27 @@ export const forgetPasswordController: RequestHandler = catchAsync(async (req, r
         success: true,
         status: status.OK,
         message: "we have sent email verification code to your email",
-        verificationToken: verificationToken
+        token: verificationToken
     });
 
 })
 
 export const verifyOtpController: RequestHandler = catchAsync(async (req, res, next) => {
 
-    const verifyOtp = await verifyOtpServices(req);
+    const token = await verifyOtpServices(req);
 
     res.status(status.OK).json({
         success: true,
         status: status.OK,
         message: "otp verified successfully",
-        data: verifyOtp
+        token: token
     });
 
 })
 
 export const resetPasswordController: RequestHandler = catchAsync(async (req, res, next) => {
 
-    const resetPassword = await userModel.findByIdAndUpdate(req?.body?.userId, { password: req.body?.newPassword }, { new: true, runValidators: true, context: 'query' })
+    const resetPassword =  await resetPasswordServices(req)
 
     if (!resetPassword) {
         throw new Error('faild to update password')
@@ -58,7 +58,7 @@ export const resetPasswordController: RequestHandler = catchAsync(async (req, re
     res.status(status.OK).json({
         success: true,
         status: status.OK,
-        message: "profile has been updated",
+        message: "password has been reset",
         data: resetPassword
     });
 
@@ -121,3 +121,22 @@ export const getMyProfileController: RequestHandler = catchAsync(async (req, res
     })
 
 })
+
+export const singleImageUploadController: RequestHandler = catchAsync(async (req, res, next) => {
+
+    if (!req.file?.path) {
+        throw new Error('please provide an image')
+    }
+
+    const imageNamePrefix = `${req?.user?.name}_${Math.random().toString().split('.')[1]}`;
+    const imagePath = req.file.path
+
+    const result = await uploadImage(imagePath, `${imageNamePrefix}`);
+
+    res.status(status.OK).json({
+        success: true,
+        status: status.OK,
+        message: 'image uploaded successfully',
+        data: result.secure_url
+    })
+});

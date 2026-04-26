@@ -4,20 +4,20 @@ import { shippingModel } from "./shipping.model";
 import status from "http-status";
 
 export const createShippingDetailsController: RequestHandler = catchAsync(async (req, res, next) => {
+
     const checkExistancy = await shippingModel.findOne({
-        userId: '690f0446726f9dac99fabddf',
+        userId: req?.user?._id,
         fullName: req.body.fullName,
         phoneNumber: req.body.phoneNumber,
         district: req.body.district,
         address: req.body.address
-
     })
 
     if (checkExistancy) {
         throw new Error('this details already added')
     }
 
-    const creatingShippingDetails = await shippingModel.create({ ...req.body })
+    const creatingShippingDetails = await shippingModel.create({userId: req?.user?._id, ...req.body })
 
     if (!creatingShippingDetails) {
         throw new Error('faild to add details')
@@ -31,10 +31,9 @@ export const createShippingDetailsController: RequestHandler = catchAsync(async 
     });
 })
 
-
 export const getShippingDetailsController: RequestHandler = catchAsync(async (req, res, next) => {
 
-    const gettingShippingDetails = await shippingModel.find({ userId: '690f0446726f9dac99fabddf' })
+    const gettingShippingDetails = await shippingModel.find({ userId: req?.user?._id })
 
     if (!gettingShippingDetails) {
         throw new Error('faild to get details')

@@ -9,15 +9,15 @@ import {
     updateOrderStatusServices,
     updatePaymentStatusServices,
     updateOrderFieldsServices,
-    addNoteToOrderServices,
     deleteOrderServices
 } from "./order.services";
 import { Torder, Tnote } from "./order.interface";
+import { Order } from "./order.model";
 
 
- 
+
 export const createOrderController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    
+
 
     const order = await createOrderServices(req);
 
@@ -37,7 +37,7 @@ export const createOrderController = catchAsync(async (req: Request, res: Respon
 // Get all orders (Admin only)
 export const getAllOrderController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
     if (req.user?.role !== 'admin') {
-        throw new Error('Unauthorized access. Admin only.');
+        throw new Error('Unauthorized access');
     }
 
     const pageNumber: number = parseInt(req?.query?.page as string) || 1;
@@ -94,7 +94,7 @@ export const getUserOrdersController = catchAsync(async (req: Request, res: Resp
 // Update order status (Admin only)
 export const updateOrderStatusController = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
     if (req.user?.role !== 'admin') {
-        throw new Error('Unauthorized access. Admin only.');
+        throw new Error('Unauthorized access');
     }
 
     const { status: orderStatus } = req.body;
@@ -103,7 +103,7 @@ export const updateOrderStatusController = catchAsync(async (req: Request, res: 
         throw new Error('Order status is required');
     }
 
-    const validStatuses = ['pending', 'confirmed', 'in transit', 'delivered', 'on hold', 'cancelled'];
+    const validStatuses = ['pending', 'confirmed', 'in-transit', 'delivered', 'on-hold', 'cancelled'];
     if (!validStatuses.includes(orderStatus)) {
         throw new Error('Invalid order status');
     }
@@ -184,18 +184,18 @@ export const addNoteToOrderController = catchAsync(async (req: Request, res: Res
         throw new Error('Unauthorized access. Admin only.');
     }
 
-    const { message, date, time }: Tnote = req.body;
-
-    if (!message || !date || !time) {
-        throw new Error('Message, date, and time are required for adding a note');
-    }
-
-    const noteData: Tnote = { message, date, time };
-    const updatedOrder = await addNoteToOrderServices(req.params.id, noteData);
+    const data: Tnote = { ...req.body, date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString() }
+console.log(req?.params)
+    const updatedOrder = await Order.findByIdAndUpdate(
+        req?.params?.id,
+        { $push: { notes: data } },
+        { new: true, runValidators: true }
+    );
 
     if (!updatedOrder) {
-        throw new Error('Failed to add note to order');
+        throw new Error(' faild to add notes')
     }
+
 
     res.status(status.OK).json({
         success: true,

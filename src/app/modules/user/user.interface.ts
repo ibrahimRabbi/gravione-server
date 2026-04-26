@@ -1,18 +1,17 @@
 import { Types } from "mongoose"
 
-export type TsavedRecipe = {
-     recipeId :  Types.ObjectId,
-     collactionName :string
-}
+ 
 
 
 export type Tuser = {
-    fullName : string,
+    userName : string,
     email : string,
     number : string,
     password : string,
     profileImage : string,
     role : 'user' | 'admin',
+    savedProducts : Types.ObjectId[],
     isDeleted : boolean,
-    isActive : boolean
+    isActive : boolean,
+    isEmailVerified : boolean,
 }

@@ -39,7 +39,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importStar(require("mongoose"));
 const validator_1 = __importDefault(require("validator"));
 const userSchema = new mongoose_1.Schema({
-    fullName: {
+    userName: {
         type: String,
         default: 'User',
         trim: true,
@@ -51,20 +51,6 @@ const userSchema = new mongoose_1.Schema({
         required: [true, 'Email is required'],
         unique: [true, 'this user already exist'],
         validate: [validator_1.default.isEmail, 'Invalid email format'],
-    },
-    number: {
-        type: String,
-        default: '',
-        trim: true,
-        validate: {
-            validator: function (number) {
-                // Bangladeshi phone number validation
-                // Supports formats: +8801XXXXXXXXX, 8801XXXXXXXXX, 01XXXXXXXXX, 1XXXXXXXXX
-                const bangladeshiPhoneRegex = /^(?:\+88|88)?01[3-9]\d{8}$/;
-                return bangladeshiPhoneRegex.test(number);
-            },
-            message: 'Please provide a valid Bangladeshi phone number (e.g., +8801XXXXXXXXX, 01XXXXXXXXX)',
-        },
     },
     password: {
         type: String,
@@ -85,6 +71,11 @@ const userSchema = new mongoose_1.Schema({
             message: 'Invalid profile image URL',
         },
     },
+    savedProducts: {
+        type: [mongoose_1.Schema.Types.ObjectId],
+        ref: 'products',
+        default: [],
+    },
     role: {
         type: String,
         enum: {
@@ -94,7 +85,8 @@ const userSchema = new mongoose_1.Schema({
         default: 'user'
     },
     isActive: { type: Boolean, default: true, },
-    isDeleted: { type: Boolean, default: false, }
+    isDeleted: { type: Boolean, default: false, },
+    isEmailVerified: { type: Boolean, default: false, },
 }, { timestamps: true, strict: 'throw' });
 const userModel = mongoose_1.default.model('users', userSchema);
 exports.default = userModel;

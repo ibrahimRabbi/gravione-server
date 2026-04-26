@@ -17,8 +17,9 @@ const catchAsync_1 = require("../../helper/catchAsync");
 const shipping_model_1 = require("./shipping.model");
 const http_status_1 = __importDefault(require("http-status"));
 exports.createShippingDetailsController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
     const checkExistancy = yield shipping_model_1.shippingModel.findOne({
-        userId: '690f0446726f9dac99fabddf',
+        userId: (_a = req === null || req === void 0 ? void 0 : req.user) === null || _a === void 0 ? void 0 : _a._id,
         fullName: req.body.fullName,
         phoneNumber: req.body.phoneNumber,
         district: req.body.district,
@@ -27,7 +28,7 @@ exports.createShippingDetailsController = (0, catchAsync_1.catchAsync)((req, res
     if (checkExistancy) {
         throw new Error('this details already added');
     }
-    const creatingShippingDetails = yield shipping_model_1.shippingModel.create(Object.assign({}, req.body));
+    const creatingShippingDetails = yield shipping_model_1.shippingModel.create(Object.assign({ userId: (_b = req === null || req === void 0 ? void 0 : req.user) === null || _b === void 0 ? void 0 : _b._id }, req.body));
     if (!creatingShippingDetails) {
         throw new Error('faild to add details');
     }
@@ -39,7 +40,8 @@ exports.createShippingDetailsController = (0, catchAsync_1.catchAsync)((req, res
     });
 }));
 exports.getShippingDetailsController = (0, catchAsync_1.catchAsync)((req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    const gettingShippingDetails = yield shipping_model_1.shippingModel.find({ userId: '690f0446726f9dac99fabddf' });
+    var _a;
+    const gettingShippingDetails = yield shipping_model_1.shippingModel.find({ userId: (_a = req === null || req === void 0 ? void 0 : req.user) === null || _a === void 0 ? void 0 : _a._id });
     if (!gettingShippingDetails) {
         throw new Error('faild to get details');
     }
